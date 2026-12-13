@@ -2,6 +2,8 @@
 
 Turn a KDE Plasma 6 desktop into Windows XP, **from the boot screen to the shutdown screen**, with one command.
 
+> **New to Linux?** Follow the [complete beginner's guide](docs/GUIDE.md): every step explained, from opening the terminal to restarting.
+
 It builds on the excellent [xp-luna-plasma](https://github.com/MegaManx3163/xp-luna-plasma) by MegaManx3163 (window borders, taskbar, Start menu, widgets, icons, cursors, sounds) and adds the parts of XP that live outside the desktop:
 
 | | |
@@ -69,6 +71,9 @@ The boot screen needs `quiet splash` on the kernel command line (most distributi
 - **Notifications:** a small patch to Plasma's notification applet (plasma-workspace `applets/notifications`) gives popups a balloon frame. The installer downloads the source for **your** Plasma version, patches and builds it (about a minute), and it is only loaded on that Plasma version. After a Plasma upgrade you get the normal notifications until you run `./install.sh` again.
 
 ## If something goes wrong
+
+The [beginner's guide](docs/GUIDE.md#troubleshooting) covers more problems in detail.
+
 
 - **Login screen doesn't appear:** press Ctrl+Alt+F3, log in, run `sudo systemctl disable sddm && sudo systemctl enable plasmalogin` (or your previous display manager), then reboot.
 - **No balloons after a Plasma update:** run `./install.sh` again. If the patch no longer fits the new Plasma version, please open an issue.

@@ -140,7 +140,10 @@ if [ "$BOOT" = 1 ]; then
   rm -rf "$DATA/xp-boot"; mkdir -p "$DATA/xp-boot"
   cp "$HERE"/plymouth/xp-boot.{plymouth,script} "$DATA"/assets/plymouth/*.png "$DATA/xp-boot/"
   ROOTARGS+=(boot "$DATA/xp-boot")
-  grep -qw splash /proc/cmdline || warn "your kernel command line has no 'splash': add 'quiet splash' to your bootloader to see the boot screen"
+  grep -qw splash /proc/cmdline || warn "your kernel command line has no 'splash': add 'quiet splash' to your bootloader to see the boot screen (see docs/GUIDE.md)"
+  if [ -f /etc/mkinitcpio.conf ] && ! cat /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf 2>/dev/null | grep -E '^\s*HOOKS' | grep -qw plymouth; then
+    warn "the 'plymouth' hook is not in HOOKS in /etc/mkinitcpio.conf, so no boot screen will show: add it after 'systemd' (or 'udev') and run ./install.sh again (see docs/GUIDE.md)"
+  fi
 fi
 if [ "$LOGIN" = 1 ]; then
   prev="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" .service)"
