@@ -33,6 +33,14 @@ cd xp-luna-extras
 ./install.sh --iso ~/Downloads/winxp.iso --layout
 ```
 
+Or without git: download `xp-luna-extras-<version>.tar.gz` from the [latest release](https://github.com/amenos93/xp-luna-extras/releases/latest), then:
+
+```sh
+tar -xzf xp-luna-extras-*.tar.gz
+cd xp-luna-extras-*/
+./install.sh --iso ~/Downloads/winxp.iso --layout
+```
+
 Then log out and back in. The boot, shutdown and login screens appear on the next restart.
 
 | Option | |
