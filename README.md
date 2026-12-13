@@ -1,7 +1,5 @@
 # XP Luna Extras: the whole Windows XP experience for KDE Plasma 6
 
-[Azərbaycanca aşağıda ↓](#azərbaycanca)
-
 Turn a KDE Plasma 6 desktop into Windows XP, **from the boot screen to the shutdown screen**, with one command.
 
 It builds on the excellent [xp-luna-plasma](https://github.com/MegaManx3163/xp-luna-plasma) by MegaManx3163 (window borders, taskbar, Start menu, widgets, icons, cursors, sounds) and adds the parts of XP that live outside the desktop:
@@ -73,31 +71,3 @@ The boot screen needs `quiet splash` on the kernel command line (most distributi
 - The notification patch modifies KDE's plasma-workspace (GPL).
 - This project: GPL-3.0. Windows and Windows XP are trademarks of Microsoft. This is an unofficial fan project, not affiliated with Microsoft or KDE.
 
----
-
-## Azərbaycanca
-
-KDE Plasma 6-nı bir əmrlə Windows XP-yə çevirir: **açılış ekranından söndürmə ekranına qədər.**
-
-[xp-luna-plasma](https://github.com/MegaManx3163/xp-luna-plasma) layihəsinin üzərində qurulub: pəncərələr, taskbar, Start menyusu, ikonlar, kursorlar və səslər oradan gəlir. Bu layihə ona XP-nin masaüstündən kənardakı hissələrini əlavə edir:
-
-- XP açılış ekranı və hərəkət edən mavi bloklar
-- "Windows is shutting down..." söndürmə ekranı
-- XP *Welcome* giriş ekranı və eyni görünüşdə kilid ekranı
-- Sarı XP bildiriş balonları
-- Start menyusunun kənarı və açılış səsi üçün düzəlişlər
-
-**Microsoft faylı yoxdur.** Bütün şəkillər, səslər və şriftlər sizin öz Windows XP diskinizdən (`.iso`) sizin kompüterinizdə çıxarılır.
-
-### Quraşdırma
-
-```sh
-sudo pacman -S --needed git python-pillow python-pyqt6 kvantum curl 7zip cabextract icoutils librsvg xorg-xcursorgen fontconfig cmake ninja patch extra-cmake-modules plymouth sddm
-git clone https://github.com/amenos93/xp-luna-extras
-cd xp-luna-extras
-./install.sh --iso ~/Downloads/winxp.iso --layout
-```
-
-Sonra çıxış edib yenidən daxil olun. Açılış, söndürmə və giriş ekranları növbəti restartda görünür.
-
-Silmək üçün `./uninstall.sh` işlədin. Əvvəlki görünüş, açılış ekranı və giriş ekranı geri qaytarılır.
