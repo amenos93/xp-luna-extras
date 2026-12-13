@@ -2,7 +2,8 @@
 """Build the artwork for xp-luna-extras from the user's own Windows XP disc.
 
 No Microsoft artwork is shipped in this repository. Everything is produced here from:
-  * the Windows XP ISO the user owns (boot screen bitmaps inside NTOSKRNL.EX_), and
+  * the Windows XP ISO the user owns (boot screen bitmaps inside NTOSKRNL.EX_, Explorer's
+    toolbar icons inside SHELL32.DL_), and
   * the build directory of xp-luna-plasma (which itself extracts its artwork from the same ISO).
 
 usage: build_assets.py --iso XP.iso --upstream XP_LUNA_PLASMA_DIR --out OUT_DIR
@@ -10,6 +11,7 @@ usage: build_assets.py --iso XP.iso --upstream XP_LUNA_PLASMA_DIR --out OUT_DIR
 import argparse
 import glob
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -30,20 +32,72 @@ def run(*cmd, cwd=None):
     subprocess.run(cmd, cwd=cwd, check=True, stdout=subprocess.DEVNULL)
 
 
-def boot_bitmaps(iso: Path, work: Path) -> Path:
-    """Extract the bitmap resources of ntoskrnl.exe (the XP boot screen) from the ISO."""
-    for arch in ("I386", "AMD64"):          # 32-bit and x64 discs
-        subprocess.run([shutil.which("7z") or shutil.which("7zz") or "7z", "e", "-y", str(iso), f"{arch}/NTOSKRNL.EX_"], cwd=work,
+def extract(iso: Path, work: Path, name: str) -> Path:
+    """Extract one compressed system file (e.g. NTOSKRNL.EX_) from a 32-bit or x64 XP disc."""
+    seven = shutil.which("7z") or shutil.which("7zz") or "7z"
+    packed = name[:-1] + "_"                       # NTOSKRNL.EXE -> NTOSKRNL.EX_
+    for arch in ("I386", "AMD64"):
+        subprocess.run([seven, "e", "-y", str(iso), f"{arch}/{packed}"], cwd=work,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if (work / "NTOSKRNL.EX_").exists():
+        if (work / packed).exists():
             break
     else:
-        sys.exit("NTOSKRNL.EX_ not found on the disc: is this a Windows XP install disc?")
-    run("cabextract", "-q", "NTOSKRNL.EX_", cwd=work)
-    bmp = work / "bmp"
-    bmp.mkdir()
-    run("wrestool", "-x", "-t", "2", "-o", str(bmp) + "/", "ntoskrnl.exe", cwd=work)
-    return bmp
+        sys.exit(f"{packed} not found on the disc: is this a Windows XP install disc?")
+    run("cabextract", "-q", packed, cwd=work)
+    return work / name.lower()
+
+
+def bitmaps(dll: Path, work: Path) -> Path:
+    out = work / (dll.name + ".bmp")
+    out.mkdir()
+    run("wrestool", "-x", "-t", "2", "-o", str(out) + "/", str(dll))
+    return out
+
+
+def boot_bitmaps(iso: Path, work: Path) -> Path:
+    """The bitmap resources of ntoskrnl.exe: the XP boot screen."""
+    return bitmaps(extract(iso, work, "NTOSKRNL.EXE"), work)
+
+
+def load_bmp32(path: Path) -> Image.Image:
+    """Read a 32-bit BMP keeping its alpha channel (Pillow drops it for BI_RGB bitmaps)."""
+    d = path.read_bytes()
+    off = struct.unpack_from("<I", d, 10)[0]
+    w, h, _planes, bpp = struct.unpack_from("<iiHH", d, 18)
+    if bpp != 32:
+        return Image.open(path).convert("RGBA")
+    raw = Image.frombuffer("RGBA", (w, abs(h)), d[off:off + w * abs(h) * 4], "raw", "BGRA", 0, -1 if h > 0 else 1)
+    if raw.getextrema()[3][1] == 0:           # no alpha at all: opaque bitmap
+        raw.putalpha(255)
+    return raw.copy()
+
+
+# Explorer's toolbar icons (shell32.dll bitmaps 214 = 24 px, 216 = 16 px; 215/217 are the "hot"
+# versions): strip index -> freedesktop icon names used by Dolphin and other KDE apps.
+TOOLBAR = {
+    0: ["go-previous"], 1: ["go-next"], 28: ["go-up"], 2: ["bookmarks"], 3: ["bookmark-new"],
+    5: ["edit-cut"], 6: ["edit-copy"], 7: ["edit-paste"], 8: ["edit-undo"], 9: ["edit-redo"],
+    10: ["edit-delete"], 11: ["document-new"], 12: ["document-open"], 13: ["document-save"],
+    14: ["document-print-preview"], 15: ["document-properties"], 16: ["help-contextual", "help-whatsthis"],
+    17: ["edit-find", "system-search"], 19: ["document-print"], 4: ["view-split-left-right"],
+    20: ["view-list-icons"], 21: ["view-list-details"], 23: ["view-list-tree", "view-list-text"],
+    24: ["view-sort-ascending"], 29: ["network-connect"], 30: ["network-disconnect"], 31: ["folder-new"],
+}
+
+
+def toolbar_icons(iso: Path, work: Path, out: Path):
+    bmp = bitmaps(extract(iso, work, "SHELL32.DLL"), work)
+    strips = {24: load_bmp32(bmp / "shell32.dll_2_214.bmp"), 16: load_bmp32(bmp / "shell32.dll_2_216.bmp")}
+    for size, src in ((16, 16), (22, 24), (24, 24)):
+        d = out / f"{size}x{size}"
+        d.mkdir(parents=True)
+        strip = strips[src]
+        for i, names in TOOLBAR.items():
+            icon = strip.crop((i * src, 0, (i + 1) * src, src))
+            if size != src:
+                icon = icon.resize((size, size), Image.LANCZOS)
+            for n in names:
+                icon.save(d / f"{n}.png")
 
 
 def plymouth(bmp: Path, out: Path):
@@ -128,6 +182,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         plymouth(boot_bitmaps(a.iso.resolve(), Path(tmp)), ply)
+        toolbar_icons(a.iso.resolve(), Path(tmp), out / "toolbar-icons")
     shutdown_screen(welcome, fnt / "framd.ttf", ply)
     print(f"artwork built in {out}")
 

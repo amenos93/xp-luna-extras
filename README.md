@@ -15,6 +15,8 @@ It builds on the excellent [xp-luna-plasma](https://github.com/MegaManx3163/xp-l
 | **Login screen** | The XP *Welcome* screen with user tiles, password box and the *Turn off computer* dialog (SDDM) |
 | **Lock screen** | The same Welcome screen when you lock the computer |
 | **Notifications** | Yellow XP balloon tips with a pointer tail, a title row and XP's balloon sound |
+| **Folder windows** | XP Explorer's own toolbar icons: the green Back and Forward arrows, Up, Views, Search, Cut, Copy, Paste, Undo, Delete and more |
+| **Taskbar tray** | The light-blue notification area fits your widgets, with XP's edge between the task buttons and the tray (`tools/fit-tray.py`) |
 | **Fixes for xp-luna-plasma** | The Start menu without Plasma's square popup frame around its rounded corners; XP's real startup sound; every freedesktop sound mapped to an XP sound |
 
 > **No Microsoft files are included.** All XP artwork, sounds and fonts are taken from **your own Windows XP install disc** (`.iso`) on your own computer, exactly like xp-luna-plasma does. You need a disc image you are licensed to use.
@@ -90,6 +92,7 @@ The [beginner's guide](docs/GUIDE.md#troubleshooting) covers more problems in de
 
 
 - **Login screen doesn't appear:** press Ctrl+Alt+F3, log in, run `sudo systemctl disable sddm && sudo systemctl enable plasmalogin` (or your previous display manager), then reboot.
+- **Widgets half on the dark-blue taskbar, half on the light-blue tray** (after adding or removing widgets next to the clock): run `tools/fit-tray.py`.
 - **No balloons after a Plasma update:** run `./install.sh` again. If the patch no longer fits the new Plasma version, please open an issue.
 
 ## Credits & license

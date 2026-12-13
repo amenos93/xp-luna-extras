@@ -34,6 +34,7 @@ After installing, your computer looks and sounds like Windows XP from the moment
 | Login | The blue XP **Welcome** screen: click your picture and type your password |
 | After login | XP's startup sound, the Bliss wallpaper (green hill, blue sky), the blue taskbar with the green **start** button |
 | Using the computer | XP window borders and buttons, XP icons, XP mouse pointers, XP sounds for errors, messages and USB sticks |
+| Folder windows | XP Explorer's toolbar icons: the green Back and Forward arrows, Up, Views, Search |
 | Notifications | Yellow XP "balloon" tips with a pointer, appearing above the clock with the XP pop sound |
 | Locking (Meta+L) | The same blue Welcome screen |
 | Shutting down | The blue "Windows is shutting down..." screen |
@@ -271,6 +272,14 @@ Save, close, and run `./install.sh` again (or `sudo mkinitcpio -P`).
 **`ISO not found`** or **`NTOSKRNL.EX_ not found on the disc`.** The path is wrong, or the file is not a Windows XP installation disc (for example a recovery disc from a laptop maker, or a different Windows version).
 
 **`the notification patch does not fit Plasma ... yet`.** Your Plasma version is newer than this project. Everything else is installed and you keep Plasma's normal notifications. Please [open an issue](https://github.com/amenos93/xp-luna-extras/issues) with your Plasma version.
+
+**Widgets on the right of the taskbar are half dark blue, half light blue.** In XP, the area next to the clock (the *notification area*) is light blue and separated from the task buttons by a dark edge. This area is painted into the taskbar picture, so its width must match your widgets. The installer fits it once; if you later add or remove widgets there (for example a CPU monitor or the weather), run this in the `xp-luna-extras` folder:
+
+```sh
+./tools/fit-tray.py
+```
+
+The taskbar disappears for a moment and comes back with the tray area fitted to your widgets.
 
 **After a system update the balloons are gone.** Plasma was updated. The balloons are switched off automatically on a new Plasma version, so nothing breaks. Run the installer again to build them for the new version.
 

@@ -6,7 +6,7 @@
 #
 # It installs xp-luna-plasma (themes, icons, cursors, sounds, Start menu) and adds:
 #   boot screen + "Windows is shutting down..." screen (Plymouth), Welcome login screen (SDDM),
-#   Welcome-style lock screen, and yellow balloon notifications.
+#   Welcome-style lock screen, yellow balloon notifications and Explorer's toolbar icons.
 # All Windows artwork is taken from YOUR OWN Windows XP disc image; none is shipped here.
 #
 # Options
@@ -104,6 +104,21 @@ args=(--iso "$ISO" --apply "$VARIANT"); [ "$LAYOUT" = 1 ] && args+=(--layout)
 say "Building artwork from your XP disc"
 python3 -I "$HERE/tools/build_assets.py" --iso "$ISO" --upstream "$UPSTREAM" --out "$DATA/assets"
 
+# ------------------------------------------------------------------ Explorer toolbar icons
+say "Folder window toolbar icons (Back, Forward, Up, Views, ...)"
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/xp-luna"
+touch "$DATA/toolbar-icons.list"     # every icon we ever added, for uninstall.sh
+for d in "$DATA"/assets/toolbar-icons/*/; do
+  s="$(basename "$d")"; mkdir -p "$ICONS/$s"
+  for f in "$d"*.png; do      # only add what xp-luna-plasma doesn't have: never replace its icons
+    n="$s/$(basename "$f")"
+    if grep -qxF "$n" "$DATA/toolbar-icons.list"; then cp "$f" "$ICONS/$n"
+    elif [ ! -e "$ICONS/$n" ]; then cp "$f" "$ICONS/$n"; echo "$n" >> "$DATA/toolbar-icons.list"; fi
+  done
+done
+rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/icon-cache.kcache
+echo "  $(wc -l < "$DATA/toolbar-icons.list") icons added"
+
 # ------------------------------------------------------------------ 2. lock screen
 if [ "$LOCK" = 1 ]; then
   say "Lock screen"
@@ -160,6 +175,14 @@ if [ ${#ROOTARGS[@]} -gt 0 ]; then
   asroot "$HERE/tools/root-helper.sh" install "${ROOTARGS[@]}"
 fi
 
+# ------------------------------------------------------------------ 5. fit the tray area to the taskbar widgets
+if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+  say "Fitting the light-blue tray area to your taskbar widgets"
+  sleep 3   # let Plasma finish laying out the new taskbar
+  python3 -I "$HERE/tools/fit-tray.py" --upstream "$UPSTREAM" || warn "could not fit the tray area; run tools/fit-tray.py after logging in again"
+fi
+
 say "Finished!"
 echo "Log out and back in to see everything. The boot, shutdown and login screens appear on the next restart."
+echo "Added or removed widgets next to the clock? Run $HERE/tools/fit-tray.py to fit the light-blue tray area again."
 echo "To remove: $HERE/uninstall.sh"

@@ -13,10 +13,14 @@ case "${1:-}" in --keep-theme) KEEP=1 ;; -h|--help) sed -n '2,5p' "$0" | sed 's/
 get() { sed -n "s/^$1=//p" "$DATA/state" | tail -1; }
 asroot() { if [ -t 0 ] && command -v sudo >/dev/null; then sudo "$@"; else pkexec "$@"; fi; }
 
-echo "Removing lock screen and balloon notifications ..."
+echo "Removing lock screen, balloon notifications and toolbar icons ..."
 rm -f "$CONF/plasma-workspace/env/xp-luna-extras-lock.sh" "$CONF/plasma-workspace/env/xp-luna-extras-notifications.sh"
 rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.kde.plasma.desktop"
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}"/plasma/desktoptheme/xp-luna-*/{,opaque/}dialogs/xpballoon.svg
+
+if [ -f "$DATA/toolbar-icons.list" ]; then
+  while read -r n; do rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/xp-luna/$n"; done < "$DATA/toolbar-icons.list"
+fi
 
 ROOTARGS=()
 [ -d /usr/share/plymouth/themes/xp-boot ] && ROOTARGS+=(boot "$(get PLYMOUTH_PREV)")
