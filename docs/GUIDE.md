@@ -38,6 +38,12 @@ After installing, your computer looks and sounds like Windows XP from the moment
 | Locking (Meta+L) | The same blue Welcome screen |
 | Shutting down | The blue "Windows is shutting down..." screen |
 
+![The XP Luna desktop](screenshots/desktop.png)
+
+| Boot screen | Login and lock screen |
+|---|---|
+| ![XP boot screen](screenshots/boot.png) | ![XP Welcome screen](screenshots/login-screen.png) |
+
 The desktop part (windows, taskbar, Start menu, icons, cursors, sounds) comes from the project [xp-luna-plasma](https://github.com/MegaManx3163/xp-luna-plasma). XP Luna Extras installs it for you and adds the boot, shutdown, login, lock and notification parts.
 
 ## 2. What you need before you start

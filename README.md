@@ -2,6 +2,8 @@
 
 Turn a KDE Plasma 6 desktop into Windows XP, **from the boot screen to the shutdown screen**, with one command.
 
+![The XP Luna desktop: Start menu, a folder with XP icons and a balloon notification](docs/screenshots/desktop.png)
+
 > **New to Linux?** Follow the [complete beginner's guide](docs/GUIDE.md): every step explained, from opening the terminal to restarting.
 
 It builds on the excellent [xp-luna-plasma](https://github.com/MegaManx3163/xp-luna-plasma) by MegaManx3163 (window borders, taskbar, Start menu, widgets, icons, cursors, sounds) and adds the parts of XP that live outside the desktop:
@@ -16,6 +18,18 @@ It builds on the excellent [xp-luna-plasma](https://github.com/MegaManx3163/xp-l
 | **Fixes for xp-luna-plasma** | The Start menu without Plasma's square popup frame around its rounded corners; XP's real startup sound; every freedesktop sound mapped to an XP sound |
 
 > **No Microsoft files are included.** All XP artwork, sounds and fonts are taken from **your own Windows XP install disc** (`.iso`) on your own computer, exactly like xp-luna-plasma does. You need a disc image you are licensed to use.
+
+## Screenshots
+
+| Boot screen | Login screen |
+|---|---|
+| ![XP boot screen](docs/screenshots/boot.png) | ![XP Welcome login screen](docs/screenshots/login-screen.png) |
+| **Lock screen** | **Shutdown screen** |
+| ![XP lock screen](docs/screenshots/lock-screen.png) | ![Windows is shutting down](docs/screenshots/shutdown.png) |
+
+| Start menu | Folders | Notifications |
+|---|---|---|
+| ![XP Start menu](docs/screenshots/start-menu.png) | ![A folder with XP icons, Office and archive icons](docs/screenshots/folders.png) | ![XP balloon notification](docs/screenshots/balloon.png) |
 
 ## Install
 
