@@ -1,0 +1,64 @@
+diff --git a/extract_iso.py b/extract_iso.py
+index 49714cf..f3dc14e 100755
+--- a/extract_iso.py
++++ b/extract_iso.py
+@@ -42,9 +42,9 @@ FILES = {
+     "main.cpl": ["MAIN.CP_", "MAIN.CPL"], "powercfg.cpl": ["POWERCFG.CP_", "POWERCFG.CPL"],
+     "mmsys.cpl": ["MMSYS.CP_", "MMSYS.CPL"], "xpsp2res.dll": ["XPSP2RES.DL_", "XPSP2RES.DLL"],
+ }
+-SOUNDS = ["xpstart", "xpshutdn", "xplogon", "xplogoff", "xperror", "xpexcl", "xpding", "xpnotify",
++SOUNDS = ["xpstart", "xpstartu", "xpshutdn", "xplogon", "xplogoff", "xperror", "xpexcl", "xpding", "xpnotify",
+           "xphdinst", "xphdrem", "xpbatlow", "xpbatcrt", "xprecycl", "xpmin", "xprestor", "tada",
+-          "xpcrtstp", "xpringin", "xprngout"]
++          "xpcrtstp", "xpringin", "xprngout", "xpballn", "xpmenu", "xpblkpop", "xpinfbar"]
+ for s in SOUNDS:
+     FILES[f"{s}.wav"] = [f"{s.upper()}.WA_", f"{s.upper()}.WAV"]
+ 
+diff --git a/luna_assets.py b/luna_assets.py
+index f746c99..5cc382c 100644
+--- a/luna_assets.py
++++ b/luna_assets.py
+@@ -296,10 +296,10 @@ def cursors(outdir: Path):
+ 
+ # ---------------------------------------------------------------- sounds (freedesktop sound theme)
+ SOUNDS = {
+-    "desktop-login": "xpstart", "desktop-logout": "xpshutdn", "service-login": "xplogon", "service-logout": "xplogoff",
+-    "dialog-error": "xperror", "dialog-warning": "xpexcl", "dialog-information": "xpding", "dialog-question": "xpding",
++    "desktop-login": "xpstartu", "desktop-logout": "xpshutdn", "service-login": "xplogon", "service-logout": "xplogoff",
++    "dialog-error": "xperror", "dialog-warning": "xpexcl", "dialog-information": "xpballn", "dialog-question": "xpding",
+     "bell": "xpding", "bell-window-system": "xpding", "audio-volume-change": "xpding",
+-    "message-new-instant": "xpnotify", "message": "xpnotify", "message-new-email": "xpnotify",
++    "message-new-instant": "xpballn", "message": "xpballn", "message-new-email": "xpnotify",
+     "device-added": "xphdinst", "device-removed": "xphdrem", "device-added-media": "xphdinst",
+     "device-removed-media": "xphdrem", "power-plug": "xphdinst", "power-unplug": "xphdrem",
+     "battery-low": "xpbatlow", "battery-caution": "xpbatcrt", "trash-empty": "xprecycl",
+@@ -307,6 +307,29 @@ SOUNDS = {
+     "complete": "tada", "outcome-success": "tada", "dialog-warning-auth": "xpexcl", "suspend-error": "xpcrtstp",
+     "phone-incoming-call": "xpringin", "phone-outgoing-calling": "xprngout", "network-connectivity-lost": "xpcrtstp",
+     "printing-error": "xperror",
++    "message-attention": "xpballn",
++    "message-highlight": "xpinfbar",
++    "message-contact-in": "xpballn",
++    "window-attention": "xpballn",
++    "message-contact-out": "xpding",
++    "message-sent-instant": "xpding",
++    "window-question": "xpding",
++    "dialog-error-serious": "xpcrtstp",
++    "dialog-error-critical": "xpcrtstp",
++    "completion-fail": "xperror",
++    "outcome-failure": "xperror",
++    "complete-media-error": "xperror",
++    "completion-success": "xpding",
++    "completion-partial": "xpding",
++    "complete-media-burn": "tada",
++    "completion-rotation": "xpmenu",
++    "alarm-clock-elapsed": "xpringin",
++    "battery-full": "xpding",
++    "button-pressed": "xpmenu",
++    "button-pressed-modifier": "xpmenu",
++    "media-insert-request": "xpexcl",
++    "phone-outgoing-busy": "xprngout",
++    "network-connectivity-established": "xphdinst",
+ }
+ 
+ 

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Windows XP
+Description=Windows XP boot screen (artwork taken from the user's own XP disc)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xp-boot
+ScriptFile=/usr/share/plymouth/themes/xp-boot/xp-boot.script

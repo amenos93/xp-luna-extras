@@ -1,0 +1,193 @@
+--- a/delegates/DelegatePopup.qml
++++ b/delegates/DelegatePopup.qml
+@@ -31,10 +31,81 @@
+ 
+     Accessible.role: Accessible.Notification
+ 
++    // XP Luna: lay the popup out like a Windows XP notification balloon
++    property bool xp: false
++
+     readonly property int __firstColumn: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency ? 1 : 0
+ 
++    RowLayout {
++        id: xpTitle
++        visible: delegateRoot.xp
++        Layout.row: 0
++        Layout.fillWidth: true
++        Layout.columnSpan: delegateRoot.__firstColumn + 2
++        Layout.topMargin: 2
++        spacing: Kirigami.Units.smallSpacing
++
++        Kirigami.Icon {
++            Layout.alignment: Qt.AlignTop
++            Layout.preferredWidth: 16
++            Layout.preferredHeight: 16
++            source: delegateRoot.modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
++                ? "dialog-warning"
++                : (delegateRoot.modelInterface.applicationIconSource || "dialog-information")
++        }
++
++        PlasmaComponents3.Label {
++            Layout.fillWidth: true
++            text: summary.text !== "" ? summary.text : delegateRoot.modelInterface.applicationName
++            font.bold: true
++            textFormat: Text.PlainText
++            wrapMode: Text.Wrap
++            maximumLineCount: 2
++            elide: Text.ElideRight
++        }
++
++        // XP balloon close button: a small "x" that gets a frame on hover
++        Rectangle {
++            id: xpClose
++            Layout.alignment: Qt.AlignTop
++            implicitWidth: 15
++            implicitHeight: 15
++            visible: delegateRoot.modelInterface.closable || delegateRoot.modelInterface.dismissable
++            radius: 2
++            color: xpCloseArea.pressed ? "#d8d4c4" : (xpCloseArea.containsMouse ? "#fdfdf8" : "transparent")
++            border.color: xpCloseArea.containsMouse ? "#8c8c7c" : "transparent"
++            Repeater {
++                model: [45, -45]
++                Rectangle {
++                    required property int modelData
++                    anchors.centerIn: parent
++                    width: 9
++                    height: 2
++                    radius: 1
++                    color: "#3c3c3c"
++                    rotation: modelData
++                    antialiasing: true
++                }
++            }
++            MouseArea {
++                id: xpCloseArea
++                anchors.fill: parent
++                hoverEnabled: true
++                onClicked: {
++                    if (delegateRoot.modelInterface.closable) {
++                        delegateRoot.modelInterface.closeClicked();
++                    } else {
++                        delegateRoot.modelInterface.dismissClicked();
++                    }
++                }
++            }
++        }
++    }
++
+     PlasmaExtras.PlasmoidHeading {
+         id: heading
++        visible: !delegateRoot.xp
++        Layout.row: 0
+         topInset: 0
+         Layout.fillWidth: true
+         Layout.columnSpan: delegateRoot.__firstColumn + 2
+@@ -63,7 +134,7 @@
+         Layout.rightMargin: -delegateRoot.modelInterface.popupRightPadding
+         implicitHeight: 2
+         implicitWidth: -1
+-        visible: !criticalNotificationIndicator.visible && Notifications.Globals.notificationSettings.showPopupTimeout
++        visible: !delegateRoot.xp && !criticalNotificationIndicator.visible && Notifications.Globals.notificationSettings.showPopupTimeout
+ 
+         Rectangle {
+             readonly property real completionFraction: {
+@@ -99,13 +170,15 @@
+ 
+     Components.Summary {
+         id: summary
+-        // Base layout intentionally has no row spacing, so add top padding here when needed
+-        Layout.topMargin: delegateRoot.hasBodyText || icon.visible ? Kirigami.Units.smallSpacing : 0
+         Layout.fillWidth: true
+         Layout.row: 2
+         Layout.column: delegateRoot.__firstColumn
+         Layout.columnSpan: icon.visible ? 1 : 2
+         modelInterface: delegateRoot.modelInterface
++        // in XP mode the summary is shown bold in the balloon's title row instead
++        opacity: delegateRoot.xp ? 0 : 1
++        Layout.maximumHeight: delegateRoot.xp ? 0 : -1
++        Layout.topMargin: delegateRoot.xp ? 0 : (delegateRoot.hasBodyText || icon.visible ? Kirigami.Units.smallSpacing : 0)
+ 
+         KQuickControlsAddons.MouseEventListener {
+             anchors.fill: parent
+--- a/NotificationPopup.qml
++++ b/NotificationPopup.qml
+@@ -64,6 +64,15 @@
+         implicitWidth: Math.min(Math.max(notificationPopup.minimumContentWidth, notificationItem.Layout.preferredWidth), Math.max(notificationPopup.minimumContentWidth, notificationPopup.maximumContentWidth))
+         implicitHeight: notificationItem.implicitHeight
+ 
++        // XP Luna: Windows XP balloon colours (pale yellow, black text) come from the Tooltip colour set
++        Kirigami.Theme.inherit: !notificationPopup.xpBalloon
++        Kirigami.Theme.colorSet: notificationPopup.xpBalloon ? Kirigami.Theme.Tooltip : Kirigami.Theme.Window
++        Kirigami.Theme.textColor: notificationPopup.xpBalloon ? "#000000" : Kirigami.Theme.textColor
++        Kirigami.Theme.disabledTextColor: notificationPopup.xpBalloon ? "#6d6d6d" : Kirigami.Theme.disabledTextColor
++        Kirigami.Theme.backgroundColor: notificationPopup.xpBalloon ? "#ffffe1" : Kirigami.Theme.backgroundColor
++        Kirigami.Theme.linkColor: notificationPopup.xpBalloon ? "#0000ff" : Kirigami.Theme.linkColor
++        Kirigami.Theme.highlightColor: notificationPopup.xpBalloon ? "#316ac5" : Kirigami.Theme.highlightColor
++
+         acceptedButtons: Qt.AllButtons
+         hoverEnabled: true
+         onPressed: wantsFocus = true
+@@ -194,6 +203,7 @@
+ 
+             contentItem: Delegates.DelegatePopup {
+                 id: notificationItem
++                xp: notificationPopup.xpBalloon
+ 
+                 Layout.preferredHeight: implicitHeight // Why is this necessary?
+ 
+--- a/notificationwindow.cpp
++++ b/notificationwindow.cpp
+@@ -9,8 +9,28 @@
+ #include <KX11Extras>
+ #include <PlasmaQuick/PlasmaShellWaylandIntegration>
+ 
++#include <KConfigGroup>
++#include <KSharedConfig>
++#include <QStandardPaths>
++
++// XP Luna: draw popups as Windows XP balloons when the current Plasma desktop theme
++// ships a "dialogs/xpballoon" frame; otherwise behave exactly like stock Plasma.
++static bool themeHasXpBalloon()
++{
++    const KConfigGroup cg(KSharedConfig::openConfig(QStringLiteral("plasmarc")), QStringLiteral("Theme"));
++    const QString theme = cg.readEntry("name", QStringLiteral("default"));
++    for (const QString &ext : {QStringLiteral(".svg"), QStringLiteral(".svgz")}) {
++        const QString rel = QStringLiteral("plasma/desktoptheme/%1/dialogs/xpballoon%2").arg(theme, ext);
++        if (!QStandardPaths::locate(QStandardPaths::GenericDataLocation, rel).isEmpty()) {
++            return true;
++        }
++    }
++    return false;
++}
++
+ NotificationWindow::NotificationWindow()
+-    : PlasmaQuick::PlasmaWindow()
++    : PlasmaQuick::PlasmaWindow(themeHasXpBalloon() ? QStringLiteral("dialogs/xpballoon") : QStringLiteral("dialogs/background"))
++    , m_xpBalloon(themeHasXpBalloon())
+ {
+     PlasmaShellWaylandIntegration::get(this)->setRole(QtWayland::org_kde_plasma_surface::role_notification);
+     PlasmaShellWaylandIntegration::get(this)->setTakesFocus(false);
+--- a/notificationwindow.h
++++ b/notificationwindow.h
+@@ -13,6 +13,7 @@
+     QML_ELEMENT
+     Q_PROPERTY(bool takeFocus READ takeFocus WRITE setTakeFocus NOTIFY takeFocusChanged)
+     Q_PROPERTY(bool isCritical READ isCritical WRITE setIsCritical NOTIFY isCriticalChanged FINAL)
++    Q_PROPERTY(bool xpBalloon READ xpBalloon CONSTANT FINAL)
+ public:
+     NotificationWindow();
+     ~NotificationWindow() override;
+@@ -21,6 +22,7 @@
+     void setTakeFocus(bool takeFocus);
+ 
+     bool isCritical() const;
++    bool xpBalloon() const { return m_xpBalloon; }
+     void setIsCritical(bool critical);
+ 
+ protected:
+@@ -33,4 +35,5 @@
+ private:
+     bool m_takeFocus = false;
+     bool m_critical = false;
++    bool m_xpBalloon = false;
+ };

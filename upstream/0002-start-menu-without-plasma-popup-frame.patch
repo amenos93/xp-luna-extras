@@ -1,0 +1,186 @@
+diff --git a/templates/xpstartmenu/contents/ui/main.qml b/templates/xpstartmenu/contents/ui/main.qml
+index fd8eb83..4a9b2ae 100644
+--- a/templates/xpstartmenu/contents/ui/main.qml
++++ b/templates/xpstartmenu/contents/ui/main.qml
+@@ -15,7 +15,7 @@ PlasmoidItem {
+     preferredRepresentation: compactRepresentation
+     Plasmoid.icon: "start-here"
+     property bool allPrograms: false
+-    onExpandedChanged: () => { if (!root.expanded) { root.allPrograms = false; root.appsStack = [] } }
++    onMenuOpenChanged: () => { if (root.menuOpen) startMenu.openAtStart(); else { startMenu.visible = false; root.allPrograms = false; root.appsStack = [] } }
+ 
+     // language: follow Plasma's UI language unless set to en / pt_BR in the widget config
+     readonly property string lang: {
+@@ -64,8 +64,8 @@ PlasmoidItem {
+         connectedSources: []
+         onNewData: (source, data) => disconnectSource(source)
+     }
+-    function run(cmd) { exe.connectSource(cmd); root.expanded = false }
+-    function openUrl(u) { Qt.openUrlExternally(u); root.expanded = false }
++    function run(cmd) { exe.connectSource(cmd); root.menuOpen = false }
++    function openUrl(u) { Qt.openUrlExternally(u); root.menuOpen = false }
+ 
+     Kicker.RootModel {
+         id: rootModel
+@@ -141,12 +141,18 @@ PlasmoidItem {
+         Layout.preferredWidth: imgW - inset
+         Layout.maximumWidth: imgW - inset
+         Layout.fillHeight: true
++        onHeightChanged: root.panelThickness = height
++        Component.onCompleted: root.panelThickness = height
++        Connections {
++            target: Plasmoid
++            function onActivated() { root.toggleMenu() }
++        }
+         Image {
+             id: btnImg
+             x: -button.inset
+             width: button.imgW
+             height: parent.height
+-            source: root.img + "start-" + ((root.expanded || ma.pressed) ? 2 : ma.containsMouse ? 1 : 0)
++            source: root.img + "start-" + ((root.menuOpen || ma.pressed) ? 2 : ma.containsMouse ? 1 : 0)
+                     + "-" + root.lang + ".png"
+             smooth: true
+         }
+@@ -156,7 +162,7 @@ PlasmoidItem {
+             width: button.imgW
+             height: parent.height
+             hoverEnabled: true
+-            onClicked: root.expanded = !root.expanded
++            onClicked: root.toggleMenu()
+         }
+     }
+ 
+@@ -172,18 +178,59 @@ PlasmoidItem {
+         MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true; onClicked: row.activated() }
+     }
+ 
+-    fullRepresentation: Item {
++    // The menu lives in its own frameless window: Plasma's applet popup would draw the theme's
++    // square dialog frame around XP's rounded Start panel (looked like badly cut paper).
++    property bool menuOpen: false
++    property int panelThickness: 30
++    property double menuClosedAt: 0
++    function toggleMenu() {
++        // a click on the Start button first deactivates (closes) the menu; don't reopen it at once
++        if (!root.menuOpen && Date.now() - root.menuClosedAt < 300) return
++        root.menuOpen = !root.menuOpen
++    }
++    fullRepresentation: Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }   // never shown
++    // Meta key / global shortcut: open our own menu instead of Plasma's popup
++    activationTogglesExpanded: false
++    onExpandedChanged: if (expanded) Qt.callLater(() => { root.expanded = false })
++
++    PlasmaCore.Dialog {
++        id: startMenu
++        visible: false
++        location: PlasmaCore.Types.Floating
++        backgroundHints: PlasmaCore.Dialog.NoBackground
++        hideOnWindowDeactivate: true
++        flags: Qt.WindowStaysOnTopHint
++        onVisibleChanged: {
++            if (!visible && root.menuOpen) {
++                root.menuClosedAt = Date.now()
++                root.menuOpen = false
++            }
++        }
++        function openAtStart() {
++            const g = root.screenGeometry
++            if (g && g.width > 0) {
++                x = g.x
++                y = g.y + g.height - root.panelThickness - mainItem.height
++            }
++            visible = true
++            requestActivate()
++            mainItem.forceActiveFocus()
++        }
++
++        mainItem: Item {
++        width: 380
++        height: 440
+         Layout.minimumWidth: 380
+         Layout.preferredWidth: 380
+         Layout.maximumWidth: 380
+         Layout.minimumHeight: 440
+         Layout.preferredHeight: 440
+         Layout.maximumHeight: 440
+-        Keys.onEscapePressed: root.allPrograms ? root.allPrograms = false : root.expanded = false
++        Keys.onEscapePressed: root.allPrograms ? root.allPrograms = false : root.menuOpen = false
+         Connections {
+             target: root
+-            function onExpandedChanged() {
+-                if (root.expanded) { search.text = ""; search.forceActiveFocus() }
++            function onMenuOpenChanged() {
++                if (root.menuOpen) { search.text = ""; search.forceActiveFocus() }
+             }
+         }
+         Component.onCompleted: search.forceActiveFocus()
+@@ -235,7 +282,7 @@ PlasmoidItem {
+                     model: rootModel.favoritesModel
+                     delegate: HotRow {
+                         width: 182; height: 38
+-                        onActivated: { rootModel.favoritesModel.trigger(index, "", null); root.expanded = false }
++                        onActivated: { rootModel.favoritesModel.trigger(index, "", null); root.menuOpen = false }
+                         Kirigami.Icon { id: fi; source: model.decoration; x: 4; width: 32; height: 32; anchors.verticalCenter: parent.verticalCenter }
+                         Column {
+                             anchors { left: fi.right; leftMargin: 6; right: parent.right; verticalCenter: parent.verticalCenter }
+@@ -259,7 +306,7 @@ PlasmoidItem {
+                     model: mfu
+                     delegate: HotRow {
+                         width: 182; height: 36
+-                        onActivated: { mfu.trigger(index, "", null); root.expanded = false }
++                        onActivated: { mfu.trigger(index, "", null); root.menuOpen = false }
+                         Kirigami.Icon { id: mi; source: model.decoration; x: 4; width: 32; height: 32; anchors.verticalCenter: parent.verticalCenter }
+                         Text { anchors { left: mi.right; leftMargin: 6; right: parent.right; verticalCenter: parent.verticalCenter }
+                                elide: Text.ElideRight; text: model.display
+@@ -280,7 +327,7 @@ PlasmoidItem {
+                     width: results.width; height: 30
+                     color: (hovered || (index === 0 && !results.hoverSeen)) ? root.progHot : "transparent"
+                     onHoveredChanged: if (hovered) results.hoverSeen = true
+-                    onActivated: { results.model.trigger(index, "", null); root.expanded = false }
++                    onActivated: { results.model.trigger(index, "", null); root.menuOpen = false }
+                     Kirigami.Icon { id: ri; source: model.decoration; x: 4; width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter }
+                     Text { anchors { left: ri.right; leftMargin: 6; right: parent.right; verticalCenter: parent.verticalCenter }
+                            elide: Text.ElideRight; text: model.display
+@@ -304,7 +351,7 @@ PlasmoidItem {
+                     clip: true
+                     selectByMouse: true
+                     onTextChanged: { results.hoverSeen = false; runnerModel.query = text }
+-                    onAccepted: if (results.model && results.count > 0) { results.model.trigger(0, "", null); root.expanded = false }
++                    onAccepted: if (results.model && results.count > 0) { results.model.trigger(0, "", null); root.menuOpen = false }
+                     Keys.onEscapePressed: (event) => { if (text.length) { text = ""; event.accepted = true } else { event.accepted = false } }
+                     Text {
+                         visible: !search.text.length
+@@ -419,7 +466,7 @@ PlasmoidItem {
+                     onActivated: {
+                         cats.currentIndex = index
+                         if (model.hasChildren) root.appsStack = [rootModel.modelForRow(index)]
+-                        else { rootModel.trigger(index, "", null); root.expanded = false }
++                        else { rootModel.trigger(index, "", null); root.menuOpen = false }
+                     }
+                     onHoveredChanged: if (hovered && model.hasChildren) { cats.currentIndex = index; root.appsStack = [rootModel.modelForRow(index)] }
+                     Kirigami.Icon { id: ci; source: model.decoration; x: 4; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter }
+@@ -443,7 +490,7 @@ PlasmoidItem {
+                     hot: root.placesHot
+                     onActivated: {
+                         if (model.hasChildren) root.appsStack = root.appsStack.concat([apps.current.modelForRow(index)])
+-                        else { apps.current.trigger(index, "", null); root.expanded = false }
++                        else { apps.current.trigger(index, "", null); root.menuOpen = false }
+                     }
+                     Kirigami.Icon { id: ai; source: model.decoration; x: 4; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter }
+                     Text { anchors { left: ai.right; leftMargin: 6; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+@@ -485,7 +532,7 @@ PlasmoidItem {
+                             hoverEnabled: true
+                             onClicked: {
+                                 if (modelData.cmd === "logout" && root.allPrograms) { root.allPrograms = false; return }
+-                                if (modelData.cmd === "shutdown") { root.expanded = false; turnOffDialog.openCentered(); return }
++                                if (modelData.cmd === "shutdown") { root.menuOpen = false; turnOffDialog.openCentered(); return }
+                                 root.run("qdbus6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptLogout")
+                             }
+                         }
+@@ -494,4 +541,5 @@ PlasmoidItem {
+             }
+         }
+     }
++    }
+ }

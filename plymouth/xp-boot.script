@@ -1,0 +1,69 @@
+# Windows XP boot screen for Plymouth
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+bg_img = Image("background.png");          # 1440x1080 (XP 640x480 at 2.25x)
+scale = sh / bg_img.GetHeight();
+if (sw / bg_img.GetWidth() < scale) scale = sw / bg_img.GetWidth();
+bw = Math.Int(bg_img.GetWidth() * scale);
+bh = Math.Int(bg_img.GetHeight() * scale);
+ox = Window.GetX() + Math.Int((sw - bw) / 2);
+oy = Window.GetY() + Math.Int((sh - bh) / 2);
+
+if (scale == 1) bg = bg_img; else bg = bg_img.Scale(bw, bh);
+bg_sprite = Sprite(bg);
+bg_sprite.SetPosition(ox, oy, 0);
+
+NFRAMES = 18;
+for (i = 0; i < NFRAMES; i++) {
+    f = Image("progress-" + i + ".png");
+    if (scale != 1) f = f.Scale(Math.Int(f.GetWidth() * scale), Math.Int(f.GetHeight() * scale));
+    frames[i] = f;
+}
+bar = Sprite(frames[0]);
+bar.SetPosition(ox + Math.Int(578 * scale), oy + Math.Int(794 * scale), 1);
+
+# ---- shutdown / restart: XP "Windows is shutting down..." screen instead of the boot screen
+mode = Plymouth.GetMode();
+shutting_down = (mode == "shutdown" || mode == "reboot");
+if (shutting_down) {
+    sd_img = Image("shutdown.png");                 # 1920x1080, fills the screen
+    sd_sprite = Sprite(sd_img.Scale(sw, sh));
+    sd_sprite.SetPosition(Window.GetX(), Window.GetY(), 10);
+    bg_sprite.SetOpacity(0);
+    bar.SetOpacity(0);
+}
+
+tick = 0;
+frame = 0;
+fun refresh_cb() {
+    if (shutting_down) return;
+    tick++;
+    if (tick % 5 == 0) {            # ~100 ms per step, like XP
+        frame = (frame + 1) % NFRAMES;
+        bar.SetImage(frames[frame]);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# ---- password prompt (only used if a disk is ever encrypted) ----
+fun display_password_cb(prompt, bullets) {
+    s = prompt + ": ";
+    for (i = 0; i < bullets; i++) s += "*";
+    pw_sprite = Sprite(Image.Text(s, 1, 1, 1));
+    pw_sprite.SetPosition(ox + Math.Int((bw - pw_sprite.GetImage().GetWidth()) / 2), oy + Math.Int(900 * scale), 2);
+    bar.SetOpacity(0);
+}
+fun display_normal_cb() {
+    pw_sprite = NULL;
+    bar.SetOpacity(1);
+}
+fun message_cb(text) {
+    msg_sprite = Sprite(Image.Text(text, 1, 1, 1));
+    msg_sprite.SetPosition(ox + 10, oy + bh - 30, 2);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_cb);
+Plymouth.SetDisplayNormalFunction(display_normal_cb);
+Plymouth.SetMessageFunction(message_cb);
