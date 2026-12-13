@@ -13,7 +13,7 @@ case "${1:-}" in --keep-theme) KEEP=1 ;; -h|--help) sed -n '2,5p' "$0" | sed 's/
 get() { sed -n "s/^$1=//p" "$DATA/state" | tail -1; }
 asroot() { if [ -t 0 ] && command -v sudo >/dev/null; then sudo "$@"; else pkexec "$@"; fi; }
 
-echo "Removing lock screen, balloon notifications and toolbar icons ..."
+echo "Removing lock screen, balloon notifications, toolbar and file icons ..."
 rm -f "$CONF/plasma-workspace/env/xp-luna-extras-lock.sh" "$CONF/plasma-workspace/env/xp-luna-extras-notifications.sh"
 rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.kde.plasma.desktop"
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}"/plasma/desktoptheme/xp-luna-*/{,opaque/}dialogs/xpballoon.svg
@@ -21,6 +21,12 @@ rm -f "${XDG_DATA_HOME:-$HOME/.local/share}"/plasma/desktoptheme/xp-luna-*/{,opa
 if [ -f "$DATA/toolbar-icons.list" ]; then
   while read -r n; do rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/xp-luna/$n"; done < "$DATA/toolbar-icons.list"
 fi
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+if [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)" = xp-luna-extra ]; then
+  if [ -d "$ICONS/xp-luna" ]; then t=xp-luna; else t=breeze; fi
+  kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme "$t"
+fi
+rm -rf "$ICONS/xp-luna-extra"
 
 ROOTARGS=()
 [ -d /usr/share/plymouth/themes/xp-boot ] && ROOTARGS+=(boot "$(get PLYMOUTH_PREV)")

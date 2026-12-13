@@ -16,10 +16,11 @@ It builds on the excellent [xp-luna-plasma](https://github.com/MegaManx3163/xp-l
 | **Lock screen** | The same Welcome screen when you lock the computer |
 | **Notifications** | Yellow XP balloon tips with a pointer tail, a title row and XP's balloon sound |
 | **Folder windows** | XP Explorer's own toolbar icons: the green Back and Forward arrows, Up, Views, Search, Cut, Copy, Paste, Undo, Delete and more |
+| **File icons** | Office-2003-style Word, Excel and PowerPoint icons, a stack-of-books icon for every archive type (zip, rar, 7z, tar...) and XP's Notepad icon for `.sql` files (drawn from scratch, in `icons/`) |
 | **Taskbar tray** | The light-blue notification area fits your widgets, with XP's edge between the task buttons and the tray (`tools/fit-tray.py`) |
 | **Fixes for xp-luna-plasma** | The Start menu without Plasma's square popup frame around its rounded corners; XP's real startup sound; every freedesktop sound mapped to an XP sound |
 
-> **No Microsoft files are included.** All XP artwork, sounds and fonts are taken from **your own Windows XP install disc** (`.iso`) on your own computer, exactly like xp-luna-plasma does. You need a disc image you are licensed to use.
+> **No Microsoft files are included.** All XP artwork, sounds and fonts are taken from **your own Windows XP install disc** (`.iso`) on your own computer, exactly like xp-luna-plasma does. You need a disc image you are licensed to use. The file icons in `icons/` are original drawings made for this project.
 
 ## Screenshots
 
@@ -69,6 +70,7 @@ Then log out and back in. The boot, shutdown and login screens appear on the nex
 | `--no-login` | Don't switch the login screen to SDDM |
 | `--no-lock` | Keep Plasma's lock screen |
 | `--no-notifications` | Keep Plasma's notifications |
+| `--no-file-icons` | Keep xp-luna's own icons for Office documents, archives and SQL files |
 
 The boot screen needs `quiet splash` on the kernel command line (most distributions already have it). The installer rebuilds the initramfs with `limine-mkinitcpio`, `mkinitcpio`, `dracut` or `update-initramfs`, whichever you have.
 

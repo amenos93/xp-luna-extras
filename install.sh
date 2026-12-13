@@ -6,7 +6,8 @@
 #
 # It installs xp-luna-plasma (themes, icons, cursors, sounds, Start menu) and adds:
 #   boot screen + "Windows is shutting down..." screen (Plymouth), Welcome login screen (SDDM),
-#   Welcome-style lock screen, yellow balloon notifications and Explorer's toolbar icons.
+#   Welcome-style lock screen, yellow balloon notifications, Explorer's toolbar icons and
+#   Office / archive / SQL file icons.
 # All Windows artwork is taken from YOUR OWN Windows XP disc image; none is shipped here.
 #
 # Options
@@ -18,6 +19,7 @@
 #   --no-login            skip the login screen              (needs root, switches to SDDM)
 #   --no-lock             skip the lock screen
 #   --no-notifications    skip the balloon notifications     (compiles a small Plasma plugin)
+#   --no-file-icons       skip the Word/Excel/PowerPoint/archive/SQL file icons
 #   -h, --help            show this help
 set -euo pipefail
 
@@ -27,7 +29,7 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 UPSTREAM_URL="https://github.com/MegaManx3163/xp-luna-plasma"
 
 ISO="" VARIANT=blue LAYOUT=0 UPSTREAM=""
-BOOT=1 LOGIN=1 LOCK=1 NOTIF=1
+BOOT=1 LOGIN=1 LOCK=1 NOTIF=1 FILEICONS=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --iso) ISO="${2:?--iso needs a path}"; shift 2 ;;
@@ -38,7 +40,8 @@ while [ $# -gt 0 ]; do
     --no-login) LOGIN=0; shift ;;
     --no-lock) LOCK=0; shift ;;
     --no-notifications) NOTIF=0; shift ;;
-    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-file-icons) FILEICONS=0; shift ;;
+    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 1 ;;
   esac
 done
@@ -118,6 +121,13 @@ for d in "$DATA"/assets/toolbar-icons/*/; do
 done
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/icon-cache.kcache
 echo "  $(wc -l < "$DATA/toolbar-icons.list") icons added"
+
+# ------------------------------------------------------------------ Office / archive / SQL file icons
+if [ "$FILEICONS" = 1 ]; then
+  say "File icons (Word, Excel, PowerPoint, archives, SQL)"
+  bash "$HERE/tools/file-icons.sh" "$HERE/icons" "${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+  kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme xp-luna-extra
+fi
 
 # ------------------------------------------------------------------ 2. lock screen
 if [ "$LOCK" = 1 ]; then

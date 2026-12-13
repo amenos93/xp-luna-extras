@@ -35,6 +35,7 @@ After installing, your computer looks and sounds like Windows XP from the moment
 | After login | XP's startup sound, the Bliss wallpaper (green hill, blue sky), the blue taskbar with the green **start** button |
 | Using the computer | XP window borders and buttons, XP icons, XP mouse pointers, XP sounds for errors, messages and USB sticks |
 | Folder windows | XP Explorer's toolbar icons: the green Back and Forward arrows, Up, Views, Search |
+| Your files | Word, Excel and PowerPoint files with Office 2003-style icons, archives (zip, rar, 7z...) with a stack-of-books icon |
 | Notifications | Yellow XP "balloon" tips with a pointer, appearing above the clock with the XP pop sound |
 | Locking (Meta+L) | The same blue Welcome screen |
 | Shutting down | The blue "Windows is shutting down..." screen |
@@ -224,6 +225,7 @@ You can leave out any part by adding options to the command in Step 5:
 | `--no-login` | Keep your current login screen and login manager |
 | `--no-lock` | Keep Plasma's lock screen |
 | `--no-notifications` | Keep Plasma's notifications (no building needed) |
+| `--no-file-icons` | Keep xp-luna's own icons for Office documents, archives and SQL files |
 
 Example, only the desktop and lock screen, in silver:
 
